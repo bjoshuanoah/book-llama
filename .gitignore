@@ -4,18 +4,7 @@ settings/
 library/
 keys/
 keys
-*.acsm
 *.corrupt-*
-
-# --- Adobe DRM key material (any location, by name) ---
-keys/activation.xml
-keys/decryption.der
-keys/device.xml
-keys/devicesalt
-**/activation.xml
-**/decryption.der
-**/device.xml
-**/devicesalt
 
 # --- virtualenvs / heavy local installs ---
 .venv/

@@ -7,10 +7,5 @@ mutagen
 lxml
 requests
 
-# EPUB / DRM redemption (optional, CLI only)
-pycryptodome
-asn1crypto
-oscrypto
-
 # test tooling
 tabulate

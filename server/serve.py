@@ -2264,8 +2264,9 @@ def was_scan_stopped(book_name):
 def run_attribution_pass(book_dir, chs, emit_progress=False):
     """Run the character-scan (attribution) LLM pass over the given chapters.
 
-    Progress is persisted continuously to book.json (done = segments actually
-    labeled); pushes scan-progress/scan-finished events over socket.io.
+    Progress is persisted continuously to book.json (done = segments processed
+    by this pass, not the current count of speaker labels); pushes scan-progress/
+    scan-finished events over socket.io.
     Honors stop_scan(): exits at the next window boundary and marks
     attribution={"running": False, "stopped": True}. Clean end writes
     {"running": False, "finished": True}.
@@ -2273,12 +2274,13 @@ def run_attribution_pass(book_dir, chs, emit_progress=False):
     import bookcast as bc
 
     WIN = 40
-
-    def _labeled(book):
-        return sum(1 for sg in book["segments"] if sg.get("speaker"))
+    # Callers may derive chapters from each segment, which repeats chapter
+    # numbers. Scan each chapter once; otherwise labels and progress oscillate.
+    chs = tuple(dict.fromkeys(chs))
 
     name = pathlib.Path(book_dir).name
     total = None
+    done = 0
     stopped = False
     for ch_n in chs:
         if scan_stop_requested(name):
@@ -2293,8 +2295,9 @@ def run_attribution_pass(book_dir, chs, emit_progress=False):
             stopped = True
             break
         if total is None:
-            total = (book.get("attribution") or {}).get("total") or len(
-                book["segments"])
+            att = book.get("attribution") or {}
+            total = att.get("total") or len(book["segments"])
+            done = att.get("done") or 0
         group = [sg for sg in book["segments"] if sg["chapter"] == ch_n]
         CTX = 6   # trailing + future context sentences around each window
         for w0 in range(0, len(group), WIN):
@@ -2316,14 +2319,15 @@ def run_attribution_pass(book_dir, chs, emit_progress=False):
                 prev_context=ctx_prev, next_context=ctx_next)
             if out and out.get("segments"):
                 bc.apply_labels(book, ch_n, win, out["segments"])
+            done = min(total, done + len(win))
             book["attribution"] = {"running": True,
-                                   "done": _labeled(book),
+                                   "done": done,
                                    "total": total}
             bc.save_book(book_dir, book)
         if stopped:
             break
         book["attribution"] = {"running": True,
-                               "done": _labeled(book),
+                               "done": done,
                                "total": total}
         bc.save_book(book_dir, book)
         push_library_update("scan-progress", book_dir.name)

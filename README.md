@@ -147,17 +147,10 @@ server state:
 |---|---|---|
 | `library/` | your books, audio, covers | ❌ |
 | `settings/` | runtime settings, voices, listeners | ❌ |
-| `keys/` (→ `settings/keys`) | Adobe DRM key material | ❌ never |
 | `qwen_tts_venv/` | optional torch venv | ❌ |
 | `.venv/` | server venv | ❌ |
 
 Feed URLs are LAN-only (`http://<your-ip>:8000/feed/<listener>.xml`).
-
-## CLI extras
-
-- `python redeem_acsm.py book.acsm --outdir library/Inbox` — redeem a Libby/Adobe loan
-  into a DRM-free EPUB (LibbyDL/DeDRM tooling lives in the `private-tools` folder next
-  to the repo; not bundled).
 
 ## License
 
