@@ -12,24 +12,34 @@ warn() { printf "${YELLOW}  ! %s${NC}\n" "$1"; }
 fail() { printf "${RED}  ✗ %s${NC}\n" "$1"; }
 
 ARCH="$(uname -m)"
-OS_MAJOR="$(sw_vers -productVersion 2>/dev/null | cut -d. -f1)"
-if [[ "$ARCH" != "arm64" || "$OS_MAJOR" -lt 14 ]]; then
-  warn "This installer targets Apple Silicon + macOS 14+. Some engines (Qwen3-TTS on MPS) may not work on other configurations."
+OS_NAME="$(uname -s)"
+if [ "$OS_NAME" != "Darwin" ]; then
+  ok "Linux detected — Qwen3-TTS will use CUDA (NVIDIA GPU) if available, else CPU. Ollama voices work everywhere."
+elif [ "$ARCH" != "arm64" ]; then
+  warn "Intel Mac detected — Qwen3-TTS voice design falls back to CPU (slower); Ollama voices work fine."
 fi
 
 # ---------------------------------------------------------------- Ollama
 step "Ollama (runtime for lfm3-audio, phonon, and the director LLM)"
 if command -v ollama >/dev/null 2>&1; then
   ok "already installed: $(ollama --version 2>/dev/null)"
+elif command -v apt-get >/dev/null 2>&1 && [ "$(uname -s)" = "Linux" ]; then
+  curl -fsSL https://ollama.com/install.sh | sh
+  ok "Ollama installed via ollama.com script"
+elif command -v dnf >/dev/null 2>&1 && [ "$(uname -s)" = "Linux" ]; then
+  curl -fsSL https://ollama.com/install.sh | sh
+  ok "Ollama installed via ollama.com script"
+elif [ "$(uname -s)" = "Linux" ]; then
+  curl -fsSL https://ollama.com/install.sh | sh
+  ok "Ollama installed via ollama.com script"
+elif command -v brew >/dev/null 2>&1; then
+  brew install ollama
+  ok "Ollama installed via Homebrew"
 else
-  if command -v brew >/dev/null 2>&1; then
-    brew install ollama
-  else
-    warn "Homebrew not found — installing Homebrew first (requires password)"
-    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-    brew install ollama
-  fi
-  ok "Ollama installed"
+  warn "No Homebrew found — installing Homebrew first (requires password)"
+  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  brew install ollama
+  ok "Ollama installed via Homebrew"
 fi
 
 # Have Ollama serve (it must be reachable at 127.0.0.1:11434)

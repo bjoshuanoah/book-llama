@@ -26,7 +26,9 @@ DEFAULTS = {
     "director_enabled": True,
     # qwen engine options
     "qwen_speaker": "Aiden",
-    "qwen_device": "mps",
+    # device for the Qwen3-TTS worker: auto-picks mps on Apple Silicon,
+    # cpu elsewhere (override in settings.json, e.g. "cuda" with CUDA torch)
+    "qwen_device": "auto",
     "qwen_dtype": "bfloat16",
     # tts model registry: slug -> {name, engine, model, tts_url}
     "tts_models": {

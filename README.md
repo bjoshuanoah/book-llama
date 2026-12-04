@@ -9,7 +9,7 @@
 Drop an EPUB in, get a chaptered `book.m4b` with cover art and a full cast,
 then listen in the podcast app you already use.
 
-`macOS · Apple Silicon · Ollama · Qwen3-TTS`
+`macOS (Apple Silicon · Intel) · Linux · Windows (wsl) · Ollama · Qwen3-TTS`
 
 </div>
 
@@ -27,7 +27,9 @@ then listen in the podcast app you already use.
 | 📡 | **Podcast feeds** — each household listener gets a private feed URL for their shelf |
 | 🔄 | **Stale-audio invalidation** — change a voice, edit text, or adjust spacing and only the affected chapters re-render |
 
-## Quick start (Apple Silicon)
+## Quick start
+
+Works on **macOS (Apple Silicon & Intel), Linux, and Windows via the bash script below** (Windows: run the same commands in WSL, or follow the manual steps).
 
 ```bash
 git clone https://github.com/bjoshuanoah/book-llama.git
@@ -42,7 +44,8 @@ Open **http://localhost:8000/create**, drop an EPUB, drop your mic. 🎙️
 (`lfm3-audio` for speech, `phonon:40m-en` for a second engine, `ornith-1.5:9b` as the
 director LLM), creates the server venv from `requirements.txt`, and optionally sets up
 the **Qwen3-TTS voice-design venv** (say yes when prompted — it's a ~2 GB torch install,
-weights stream on first use).
+weights stream on first use). On Linux with an NVIDIA GPU the worker
+auto-uses CUDA; anywhere else it falls back to CPU (slower but works).
 
 ### Manual setup
 

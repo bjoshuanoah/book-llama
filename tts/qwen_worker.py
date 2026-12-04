@@ -16,8 +16,17 @@ dev = payload.get("device", "mps")
 model_id = payload["model"]
 sp = payload.get("speaker")
 
-model = Qwen3TTSModel.from_pretrained(model_id, device_map=dev,
-                                      dtype=torch.bfloat16)
+try:
+    model = Qwen3TTSModel.from_pretrained(model_id, device_map=dev,
+                                          dtype=torch.bfloat16)
+except (ValueError, RuntimeError, ImportError) as e:
+    # requested device not available on this machine (e.g. mps off-mac,
+    # cuda without a GPU): fall back to cpu rather than crash.
+    print(f"[qwen_worker] device '{dev}' unavailable ({e}); retrying on cpu",
+          file=sys.stderr)
+    dev = "cpu"
+    model = Qwen3TTSModel.from_pretrained(model_id, device_map=dev,
+                                          dtype=torch.float32)
 # generation overrides: only pass what the user actually set so the model's
 # generate_config.json defaults apply for everything else.
 gen_kwargs = {}

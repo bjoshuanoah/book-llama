@@ -12,6 +12,8 @@ Books reference a profile by name at render time.
 """
 import io
 import json
+import os
+import sys
 import urllib.request
 from pathlib import Path
 
@@ -77,7 +79,7 @@ def delete_voice_profile(slug):
 _model_cache = {}
 
 
-def _seed_mps(seed):
+def _seed_rng(seed):
     if seed is not None:
         import torch
         torch.manual_seed(seed)
@@ -102,6 +104,27 @@ QWEN_VENV_PY = Path(__file__).resolve().parent.parent / "qwen_tts_venv/bin/pytho
 QWEN_WORKER = Path(__file__).resolve().parent / "qwen_worker.py"
 
 
+def _resolve_qwen_device(want):
+    """auto: mps on Apple Silicon/macOS, cuda when a CUDA torch build is
+    present in the worker venv, else cpu."""
+    if want and want != "auto":
+        return want
+    if sys.platform == "darwin" and os.uname().machine == "arm64":
+        return "mps"
+    try:
+        import subprocess
+        probe = subprocess.run(
+            [str(QWEN_VENV_PY), "-c",
+             "import torch; print(torch.cuda.is_available())"],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+            timeout=30)
+        if probe.returncode == 0 and probe.stdout.strip() == "True":
+            return "cuda"
+    except Exception:
+        pass
+    return "cpu"
+
+
 def _qwen_synthesize(text, profile, instruct_override=None):
     """Qwen3-TTS runs in its own venv (torch deps live there): subprocess worker."""
     import subprocess
@@ -112,7 +135,7 @@ def _qwen_synthesize(text, profile, instruct_override=None):
         "model": (profile.get("qwen_model") if profile.get("qwen_model")
                   else ("Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice" if speaker
                         else "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign")),
-        "device": profile.get("qwen_device", "mps"),
+        "device": _resolve_qwen_device(profile.get("qwen_device", "auto")),
         "speaker": speaker,
         "language": profile.get("qwen_language", "Auto"),
         "instruct": instruct_override or profile.get("instruct") or "",
