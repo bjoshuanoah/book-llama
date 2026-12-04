@@ -2,6 +2,8 @@
 
 # 🦙 Book Llama
 
+<img src="static/podcast-cover.jpg" alt="Book Llama podcast cover" width="420">
+
 **Turn your EPUBs into narrated audiobooks — locally, with per-character voices.**
 
 Drop an EPUB in, get a chaptered `book.m4b` with cover art and a full cast,
