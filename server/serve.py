@@ -1655,7 +1655,25 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
 
         if path == "/api/tts-models" and self.command == "GET":
-            data = json.dumps(ts.get().get("tts_models") or {}).encode("utf-8")
+            models = dict(ts.get().get("tts_models") or {})
+            # Qwen3-TTS depends on a separate optional venv
+            # (qwen_tts_venv: torch + qwen-tts + soundfile). Hide the entry
+            # when that interpreter or the package isn't present, so users
+            # never see a broken engine option.
+            if "qwen3-tts" in models:
+                import os as _os
+                import subprocess as _sp
+                venv_py = pathlib.Path(__file__).resolve().parent.parent / \
+                    "qwen_tts_venv" / "bin" / "python"
+                if not venv_py.is_file():
+                    models.pop("qwen3-tts", None)
+                else:
+                    probe = _sp.run(
+                        [str(venv_py), "-c", "import qwen_tts"],
+                        stdout=-3, stderr=-3)
+                    if probe.returncode != 0:
+                        models.pop("qwen3-tts", None)
+            data = json.dumps(models).encode("utf-8")
             self._send(200, data, "application/json", len(data))
             return
 
