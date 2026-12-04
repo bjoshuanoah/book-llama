@@ -17,7 +17,7 @@ from pathlib import Path
 
 import tts_settings
 
-PROFILES_DIR = Path(__file__).resolve().parent / "settings" / "voice_profiles"
+PROFILES_DIR = Path(__file__).resolve().parent.parent / "settings" / "voice_profiles"  # repo root
 
 
 def list_voice_profiles():
@@ -98,7 +98,7 @@ def _ollama_speech(text, profile):
         return resp.read()
 
 
-QWEN_VENV_PY = Path(__file__).resolve().parent / "qwen_tts_venv/bin/python"
+QWEN_VENV_PY = Path(__file__).resolve().parent.parent / "qwen_tts_venv/bin/python"
 QWEN_WORKER = Path(__file__).resolve().parent / "qwen_worker.py"
 
 

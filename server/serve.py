@@ -13,6 +13,13 @@ On iPhone: add feed http://<mac-lan-ip>:8000/feed.xml to an audiobook player
 (Stitcher, Apple Podcasts, Podcast Addict, etc.). Chapters come from the
 book.mp3 marker track.
 """
+import os as _os, sys as _sys
+_ROOT = _os.path.dirname(_os.path.abspath(__file__))
+_PARENT = _os.path.dirname(_ROOT)
+for _p in (_ROOT, _PARENT, _os.path.join(_PARENT, 'core'), _os.path.join(_PARENT, 'tts')):
+    if _p not in _sys.path:
+        _sys.path.insert(0, _p)
+
 import json
 import http.server
 import socketserver
@@ -137,7 +144,7 @@ class LibraryWatcher(threading.Thread):
             for key in dict.fromkeys(batch):   # dedupe, preserve order
                 push_library_update(*key)
 
-ROOT = pathlib.Path(__file__).resolve().parent
+ROOT = pathlib.Path(__file__).resolve().parent.parent  # repo root (server/ is one level down)
 BOOKS_DIR = ROOT / "library"   # audiobook dirs live here
 SETTINGS_DIR = ROOT / "settings"
 STATICS_DIR = ROOT / "static"
@@ -1927,7 +1934,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 ("/library", "/create", "/narration", "/feeds", "/settings"):
             # SPA routes: every app page resolves to /<page> for real URLs.
             # The first paint shows the requested page: stamp `active` server-side.
-            ui_file = ROOT / "ui.html"
+            ui_file = pathlib.Path(__file__).resolve().parent / "ui.html"  # lives next to serve.py
             if ui_file.is_file():
                 SPA_PAGES = ("library", "create", "narration", "feeds", "settings")
                 req_page = path.strip("/") if path.strip("/") in SPA_PAGES else "library"
@@ -2006,6 +2013,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self._send(200, data, "image/png", len(data))
             else:
                 self._send(404, "not found", "text/plain")
+            return
+
+        if path.endswith(".png"):
+            # static pngs (icons) straight from STATICS_DIR
+            png_file = STATICS_DIR / path.strip("/")
+            if png_file.is_file():
+                data = png_file.read_bytes()
+                self._send(200, data, "image/png", len(data))
+                return
+            self._send(404, "not found", "text/plain")
             return
 
         if path.endswith(".jpg") or path.endswith(".jpeg"):

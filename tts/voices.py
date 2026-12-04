@@ -12,7 +12,7 @@ import json
 import random
 from pathlib import Path
 
-VOICES_FILE = Path(__file__).resolve().parent / "settings" / "voices.json"
+VOICES_FILE = Path(__file__).resolve().parent.parent / "settings" / "voices.json"  # repo root
 
 DESIGN_TEST_TEXT = ("Chapter one. If you can hear this, the voice is ready "
                     "to read.")

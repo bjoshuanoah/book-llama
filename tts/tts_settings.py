@@ -7,7 +7,7 @@ so a UI edit takes effect on the next book render without restarts.
 import json
 from pathlib import Path
 
-SETTINGS_DIR = Path(__file__).resolve().parent / "settings"
+SETTINGS_DIR = Path(__file__).resolve().parent.parent / "settings"  # repo root
 SETTINGS_FILE = SETTINGS_DIR / "settings.json"
 
 DEFAULTS = {
